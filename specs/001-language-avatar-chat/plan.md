@@ -57,7 +57,7 @@ If we hit UI constraints with Blazor (animation/perf/UX polish), switch to React
 
 ### Phase 0: Mocked Experience (demoable end-to-end)
 
-Goal: Users can complete the core journey end-to-end with minimal setup. Voice mode uses real STT/TTS via Azure AI Speech and REQUIRES Speech configuration; when Speech is not configured or microphone is unavailable, the app remains demoable via “no-mic demo mode”.
+Goal: Users can complete the core journey end-to-end with minimal setup. Any mode that includes Babbi voice output requires Azure AI Speech configuration; when microphone is unavailable, the app remains demoable via "no-mic demo mode" (Speech still required).
 
 - Demo login (mock/local)
 - Select language pair (English–French or English–Spanish)
@@ -67,8 +67,8 @@ Goal: Users can complete the core journey end-to-end with minimal setup. Voice m
 - No-mic demo mode available (typed or preset utterances)
 - Babbi responses can be stubbed/deterministic for reliability (AI can be mocked)
 - Voice:
-  - Voice mode MUST require Azure AI Speech STT/TTS configuration
-  - If Azure AI Speech is not configured, the app MUST block/disable voice mode and show setup guidance, and MUST offer no-mic demo mode as the recovery path
+  - Voice output MUST require Azure AI Speech STT/TTS configuration (applies to voice mode and no-mic demo mode)
+  - If Azure AI Speech is not configured, the app MUST block/disable starting conversation modes that require voice output and show setup guidance
 
 Manual smoke:
 - Complete User Story 1 happy path on mobile layout using demo login; verify captions + Babbi response; open transcript

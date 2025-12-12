@@ -9,7 +9,7 @@ This quickstart is for local development and demo runs.
 
 - .NET SDK (latest stable; ensure `global.json` matches)
 - Azurite started externally (required for local Azure Storage emulation)
-- Azure credentials (optional for text-only Phase 0 via no-mic demo mode; required for Phase 0 voice mode and Phase 1+ when using Foundry/Speech)
+- Azure credentials (required for any Babbi voice output via Azure AI Speech; required for Phase 1+ when using Foundry/Speech)
 
 ## Environment Variables
 
@@ -29,8 +29,8 @@ Notes:
 - `AzureSpeech__Region`: Speech resource region
 
 Notes:
-- Phase 0 voice mode requires Azure AI Speech STT/TTS.
-- If Speech is not configured (or mic permission is denied), use “no-mic demo mode”.
+- Azure AI Speech is required for Babbi voice output (voice mode and no-mic demo mode).
+- If microphone permission is denied/unavailable, use "no-mic demo mode" (Speech still required).
 
 ### Microsoft Foundry (LLM)
 

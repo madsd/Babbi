@@ -12,7 +12,7 @@ Represents a user’s persisted configuration.
 Fields:
 - userId (string)
 - displayName (string)
-- nativeLanguage (enum: `en`, `fr`, `es` for MVP)
+- nativeLanguage (enum: `en` for MVP)
 - targetLanguage (enum: `fr`, `es` for MVP)
 - avatarId (string)
 - createdAt (timestamp)

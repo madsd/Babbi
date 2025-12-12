@@ -182,16 +182,12 @@ components:
           type: string
         nativeLanguage:
           type: string
-          enum: [en, fr, es]
+          enum: [en]
         targetLanguage:
           type: string
           enum: [fr, es]
         avatarId:
           type: string
-        progressLevel:
-          type: integer
-          minimum: 1
-          maximum: 5
     UserProfileUpdate:
       type: object
       properties:

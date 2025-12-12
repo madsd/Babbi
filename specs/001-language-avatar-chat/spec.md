@@ -104,7 +104,7 @@ As a learner, I want short games (e.g., identify an animal from a picture and sa
 - **FR-005a**: Phase 0 MUST support real voice input for the core conversation loop, and MUST also provide a “no-mic demo mode” that lets a user proceed without microphone access.
 - **FR-006**: System MUST present the user’s spoken input as text (so the user can see what the system understood).
 - **FR-007**: System MUST return avatar responses in both text and voice.
-- **FR-007a**: In “no-mic demo mode”, user input MUST be possible without speech (e.g., pre-defined utterances or typed input), and Babbi responses MUST still be returned in both text and voice.
+- **FR-007a**: In "no-mic demo mode", user input MUST be possible without speech (e.g., pre-defined utterances or typed input), and Babbi responses MUST still be returned in both text and voice (requires Azure AI Speech TTS to be configured).
 - **FR-008**: System MUST support the avatar switching between the native language and target language as needed.
 - **FR-009**: Users MUST be able to ask clarifying questions in their native language during a conversation.
 - **FR-010**: System MUST provide clarifying answers in the native language and then guide the user back to the target-language practice.
@@ -115,6 +115,7 @@ As a learner, I want short games (e.g., identify an animal from a picture and sa
 - **FR-015**: System MUST persist user progress over time.
 - **FR-015a**: For MVP, system MUST represent progress as a Level 1–5 per language pair.
 - **FR-015b**: System MUST increase the level when the user completes scenario sessions and/or game rounds, using clear, user-visible rules.
+  - MVP rule: Level increases by +1 (max 5) after either (a) 3 completed scenario sessions at the current level, or (b) 5 completed game rounds at the current level (whichever comes first).
 - **FR-016**: System MUST allow users to choose from multiple avatars with distinct personality characteristics.
 - **FR-017**: System MUST ensure the Babbi avatar is friendly, likable, and supportive across sessions.
 - **FR-018**: System MUST offer at least one language learning game focused on speaking (e.g., naming an animal shown in an image in the target language).
