@@ -20,7 +20,7 @@
 **Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
 **Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
 **Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
+**Validation**: [manual smoke steps by default; automated tests optional for demo apps]  
 **Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
 **Project Type**: [single/web/mobile - determines source structure]  
 **Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
@@ -31,7 +31,12 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- Mobile-first UX addressed (responsive layouts, touch-first flows)
+- Microsoft/Azure-only services confirmed (no required third-party SaaS)
+- Local run story documented (emulator vs Azure dev resources)
+- Framework/SDK versions pinned; preview usage justified + rollback path
+- Iterative phases defined (mocked experience → incremental real implementations)
+- Manual validation steps included (and tests only if explicitly required)
 
 ## Project Structure
 
@@ -63,10 +68,11 @@ src/
 ├── cli/
 └── lib/
 
-tests/
-├── contract/
-├── integration/
-└── unit/
+# tests/ (OPTIONAL - include only if requested)
+# tests/
+# ├── contract/
+# ├── integration/
+# └── unit/
 
 # [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
 backend/
@@ -74,21 +80,21 @@ backend/
 │   ├── models/
 │   ├── services/
 │   └── api/
-└── tests/
+└── tests/ (optional)
 
 frontend/
 ├── src/
 │   ├── components/
 │   ├── pages/
 │   └── services/
-└── tests/
+└── tests/ (optional)
 
 # [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
 api/
 └── [same as backend above]
 
 ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+└── [platform-specific structure: feature modules, UI flows, platform tests (optional)]
 ```
 
 **Structure Decision**: [Document the selected structure and reference the real
