@@ -1,0 +1,316 @@
+openapi: 3.0.3
+info:
+  title: Babbi API
+  version: 0.1.0
+  description: API for Babbi conversational language learning (demo-first, iterative).
+servers:
+  - url: http://localhost:PORT
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+
+  /api/demo-login:
+    post:
+      summary: Phase 0 demo login (mock/local)
+      description: Creates a demo session identity for local/demo use. Replaced by Entra ID in Phase 1+.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+  /api/profile:
+    get:
+      summary: Get current user profile
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+    put:
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdate'
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+  /api/scenarios:
+    get:
+      summary: List conversation scenarios
+      responses:
+        '200':
+          description: Scenario list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Scenario'
+
+  /api/sessions:
+    post:
+      summary: Start a conversation session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scenarioId]
+              properties:
+                scenarioId:
+                  type: string
+                mode:
+                  type: string
+                  enum: [voice, no-mic-demo]
+      responses:
+        '200':
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSession'
+
+  /api/sessions/{sessionId}/turns:
+    post:
+      summary: Submit a user turn and get Babbi response
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserTurn'
+      responses:
+        '200':
+          description: Babbi response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BabbiTurn'
+
+  /api/progress:
+    get:
+      summary: Get progress for current user
+      responses:
+        '200':
+          description: Progress list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Progress'
+
+  /api/games:
+    get:
+      summary: List available games
+      responses:
+        '200':
+          description: Games
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Game'
+
+  /api/games/{gameId}/rounds:
+    post:
+      summary: Play one round of a game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameRoundRequest'
+      responses:
+        '200':
+          description: Game round result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameRoundResult'
+
+components:
+  schemas:
+    UserProfile:
+      type: object
+      required: [userId, displayName, nativeLanguage, targetLanguage, avatarId]
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+        nativeLanguage:
+          type: string
+          enum: [en, fr, es]
+        targetLanguage:
+          type: string
+          enum: [fr, es]
+        avatarId:
+          type: string
+        progressLevel:
+          type: integer
+          minimum: 1
+          maximum: 5
+    UserProfileUpdate:
+      type: object
+      properties:
+        nativeLanguage:
+          type: string
+          enum: [en]
+        targetLanguage:
+          type: string
+          enum: [fr, es]
+        avatarId:
+          type: string
+    Scenario:
+      type: object
+      required: [scenarioId, title, minLevel, maxLevel]
+      properties:
+        scenarioId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        minLevel:
+          type: integer
+          minimum: 1
+          maximum: 5
+        maxLevel:
+          type: integer
+          minimum: 1
+          maximum: 5
+    ConversationSession:
+      type: object
+      required: [sessionId, scenarioId, startedAt, mode]
+      properties:
+        sessionId:
+          type: string
+        scenarioId:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        mode:
+          type: string
+          enum: [voice, no-mic-demo]
+    UserTurn:
+      type: object
+      required: [inputText]
+      properties:
+        inputText:
+          type: string
+        inputLanguage:
+          type: string
+          enum: [en, fr, es]
+        isClarifyingQuestion:
+          type: boolean
+        transcriptConfidence:
+          type: number
+          minimum: 0
+          maximum: 1
+    BabbiTurn:
+      type: object
+      required: [babbiText, babbiLanguage]
+      properties:
+        babbiText:
+          type: string
+        babbiLanguage:
+          type: string
+          enum: [en, fr, es]
+        coaching:
+          type: object
+          properties:
+            pronunciationHints:
+              type: array
+              items:
+                type: string
+            suggestedPhrases:
+              type: array
+              items:
+                type: string
+            explanation:
+              type: string
+    Progress:
+      type: object
+      required: [languagePair, level]
+      properties:
+        languagePair:
+          type: string
+          enum: [en-fr, en-es]
+        level:
+          type: integer
+          minimum: 1
+          maximum: 5
+    Game:
+      type: object
+      required: [gameId, title]
+      properties:
+        gameId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+    GameRoundRequest:
+      type: object
+      required: [promptId, userAnswerText]
+      properties:
+        promptId:
+          type: string
+        userAnswerText:
+          type: string
+        userAnswerLanguage:
+          type: string
+          enum: [en, fr, es]
+    GameRoundResult:
+      type: object
+      required: [isCorrect, correctAnswerText, feedbackText]
+      properties:
+        isCorrect:
+          type: boolean
+        correctAnswerText:
+          type: string
+        feedbackText:
+          type: string

@@ -12,6 +12,7 @@
 - Q: What sign-in approach should we use across iterative phases? → A: Phase 0 demo login (mock/local) → Phase 1+ Microsoft Entra ID sign-in.
 - Q: Which language pairs should be supported for MVP? → A: English–French and English–Spanish.
 - Q: How should voice capabilities work in Phase 0? → A: Phase 0 uses real voice input/output for the core loop, with a “no-mic demo mode” fallback.
+- Q: For Phase 0, is Azure AI Speech required for the voice-mode core loop? → A: Yes. Voice mode requires Azure AI Speech STT/TTS to be configured; if not configured, the app MUST disable/block voice mode and guide the user to configure Speech, while still offering “no-mic demo mode”.
 - Q: How should users review conversation history without a scrolling chat UI? → A: Show current turn captions, plus an optional Transcript drawer/modal (main UI remains non-scrolling).
 - Q: How should progress be represented for MVP? → A: Level 1–5 per language pair, increased when the user completes scenarios/games.
 
