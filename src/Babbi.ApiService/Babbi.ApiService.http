@@ -1,0 +1,6 @@
+@Babbi.ApiService_HostAddress = http://localhost:5018
+
+GET {{Babbi.ApiService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

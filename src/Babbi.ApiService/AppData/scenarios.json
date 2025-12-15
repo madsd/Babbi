@@ -1,0 +1,42 @@
+[
+  {
+    "scenarioId": "cafe-order",
+    "title": "Ordering at a Café",
+    "description": "Practice ordering coffee and pastries at a French or Spanish café.",
+    "minLevel": 1,
+    "maxLevel": 3,
+    "languagePairSupport": ["en-fr", "en-es"]
+  },
+  {
+    "scenarioId": "directions",
+    "title": "Asking for Directions",
+    "description": "Learn to ask for and understand directions in your target language.",
+    "minLevel": 1,
+    "maxLevel": 4,
+    "languagePairSupport": ["en-fr", "en-es"]
+  },
+  {
+    "scenarioId": "restaurant",
+    "title": "Restaurant Conversation",
+    "description": "Order a meal, ask about menu items, and handle the check.",
+    "minLevel": 2,
+    "maxLevel": 4,
+    "languagePairSupport": ["en-fr", "en-es"]
+  },
+  {
+    "scenarioId": "shopping",
+    "title": "Shopping for Clothes",
+    "description": "Ask about sizes, colors, and prices while shopping.",
+    "minLevel": 2,
+    "maxLevel": 5,
+    "languagePairSupport": ["en-fr", "en-es"]
+  },
+  {
+    "scenarioId": "hotel-checkin",
+    "title": "Hotel Check-in",
+    "description": "Practice checking into a hotel and asking about amenities.",
+    "minLevel": 3,
+    "maxLevel": 5,
+    "languagePairSupport": ["en-fr", "en-es"]
+  }
+]

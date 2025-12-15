@@ -1,0 +1,99 @@
+@using Babbi.Web.Services
+
+<div class="avatar-view @(Large ? "large" : "") @(Animated ? "animated" : "")">
+    <div class="avatar-circle" style="@GetGradientStyle()">
+        <span class="avatar-emoji">@Emoji</span>
+    </div>
+    @if (ShowName)
+    {
+        <span class="avatar-name">@Name</span>
+    }
+</div>
+
+<style>
+    .avatar-view {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .avatar-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+    }
+    
+    .avatar-view.large .avatar-circle {
+        width: 150px;
+        height: 150px;
+        box-shadow: 0 0 60px rgba(102, 126, 234, 0.5);
+    }
+    
+    .avatar-view.animated .avatar-circle {
+        animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @@keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    .avatar-emoji {
+        font-size: 2.5rem;
+    }
+    
+    .avatar-view.large .avatar-emoji {
+        font-size: 5rem;
+    }
+    
+    .avatar-name {
+        color: white;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    
+    .avatar-view.large .avatar-name {
+        font-size: 1.5rem;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public string AvatarId { get; set; } = "babbi";
+    
+    [Parameter]
+    public string Name { get; set; } = "Babbi";
+    
+    [Parameter]
+    public string Emoji { get; set; } = "🐰";
+    
+    [Parameter]
+    public bool Large { get; set; } = false;
+    
+    [Parameter]
+    public bool ShowName { get; set; } = true;
+    
+    [Parameter]
+    public bool Animated { get; set; } = true;
+    
+    private string GetGradientStyle()
+    {
+        // Different gradients for different avatars to give them distinct visual identities
+        var gradient = AvatarId switch
+        {
+            "babbi" => "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+            "pierre" => "linear-gradient(135deg, #2c3e50 0%, #4a5568 100%)",
+            "sofia" => "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+            "max" => "linear-gradient(135deg, #11998e 0%, #38ef7d 100%)",
+            "elena" => "linear-gradient(135deg, #667eea 0%, #21d4fd 100%)",
+            _ => "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+        };
+        
+        return $"background: {gradient}";
+    }
+}

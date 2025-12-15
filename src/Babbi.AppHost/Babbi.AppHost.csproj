@@ -1,0 +1,16 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.0.2">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Babbi.ApiService\Babbi.ApiService.csproj" />
+    <ProjectReference Include="..\Babbi.Web\Babbi.Web\Babbi.Web.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>4755f015-5086-454b-ab8c-bd22ead1471b</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

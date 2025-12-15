@@ -1,0 +1,883 @@
+@page "/conversation/{ScenarioId}"
+@using Babbi.Web.Services
+@inject BabbiApiClient Api
+@inject SessionState Session
+@inject NavigationManager Navigation
+@inject AzureSpeechService SpeechService
+@inject SpeechInterop SpeechInterop
+@implements IAsyncDisposable
+
+<PageTitle>Babbi - Conversation</PageTitle>
+
+<div class="conversation-container">
+    @* FaceTime-style main view *@
+    <div class="facetime-view">
+        @* Header with progress *@
+        <div class="conversation-header">
+            @if (currentProgress is not null)
+            {
+                <ProgressBadge Level="@currentProgress.Level" 
+                              ProgressPercent="@currentProgress.ProgressPercent"
+                              TurnsToNext="@currentProgress.TurnsToNextLevel"
+                              Compact="true" />
+            }
+            @if (leveledUp)
+            {
+                <div class="level-up-toast">
+                    🎉 Level Up! Now level @currentProgress?.Level
+                </div>
+            }
+        </div>
+        
+        @* Avatar area *@
+        <div class="avatar-area">
+            <AvatarView AvatarId="@currentAvatarId" 
+                       Name="@currentAvatarName" 
+                       Emoji="@currentAvatarEmoji" 
+                       Large="true" 
+                       ShowName="true" 
+                       Animated="true" />
+        </div>
+        
+        @* Current turn captions *@
+        <div class="captions-area">
+            @if (!string.IsNullOrEmpty(currentBabbiText))
+            {
+                <div class="babbi-caption">
+                    <span class="speaker">@currentAvatarName:</span>
+                    <span class="text">@currentBabbiText</span>
+                </div>
+            }
+            
+            @if (!string.IsNullOrEmpty(currentUserText))
+            {
+                <div class="user-caption">
+                    <span class="speaker">You:</span>
+                    <span class="text">@currentUserText</span>
+                </div>
+            }
+            
+            @if (currentCoaching is not null)
+            {
+                <div class="coaching-hint">
+                    @if (currentCoaching.PronunciationHints?.Length > 0)
+                    {
+                        <p>💡 @currentCoaching.PronunciationHints[0]</p>
+                    }
+                    @if (currentCoaching.SuggestedPhrases?.Length > 0)
+                    {
+                        <p>Try: <em>@string.Join(", ", currentCoaching.SuggestedPhrases)</em></p>
+                    }
+                </div>
+            }
+        </div>
+        
+        @* Controls *@
+        <div class="controls-area">
+            @* Mode toggle *@
+            <div class="mode-toggle">
+                <button class="mode-btn @(inputMode == "voice" ? "active" : "")" 
+                        @onclick="@(() => SetMode("voice"))"
+                        disabled="@(!isVoiceModeAvailable)"
+                        title="@(isVoiceModeAvailable ? "Voice mode" : "Voice mode requires Azure Speech configuration")">
+                    🎤 Voice
+                </button>
+                <button class="mode-btn @(inputMode == "text" ? "active" : "")" 
+                        @onclick="@(() => SetMode("text"))">
+                    ⌨️ Text
+                </button>
+            </div>
+            
+            @if (!isVoiceModeAvailable)
+            {
+                <div class="voice-unavailable-notice">
+                    <span>🔇 Voice mode unavailable - Azure Speech not configured</span>
+                </div>
+            }
+            
+            @if (isProcessing)
+            {
+                <div class="processing-indicator">
+                    <div class="spinner"></div>
+                    <span>@currentAvatarName is thinking...</span>
+                </div>
+            }
+            else
+            {
+                @if (inputMode == "voice" && isVoiceModeAvailable)
+                {
+                    <div class="voice-controls">
+                        @if (isListening)
+                        {
+                            <button class="mic-btn listening" @onclick="StopListening">
+                                <span class="mic-icon">🎤</span>
+                                <span class="listening-text">Listening...</span>
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="mic-btn" @onclick="StartListening" disabled="@(session is null)">
+                                <span class="mic-icon">🎤</span>
+                                <span>Tap to speak</span>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="input-controls">
+                        @* No-mic demo mode input *@
+                        <div class="text-input-group">
+                        <input type="text" 
+                               @bind="userInput" 
+                               @bind:event="oninput"
+                               @onkeydown="@HandleKeyDownAsync"
+                               placeholder="Type your message..."
+                               disabled="@(session is null)" />
+                        <button class="send-btn" 
+                                @onclick="@(async () => await SendMessage())"
+                                disabled="@(string.IsNullOrWhiteSpace(userInput) || session is null)">
+                            Send
+                        </button>
+                    </div>
+                    
+                    @* Quick phrases for no-mic mode *@
+                    <div class="quick-phrases">
+                        @foreach (var phrase in quickPhrases)
+                        {
+                            var p = phrase;
+                            <button class="phrase-btn" @onclick="@(async () => await SendQuickPhrase(p))">
+                                @phrase
+                            </button>
+                        }
+                    </div>
+                </div>
+                }
+            }
+            
+            <div class="action-buttons">
+                <button class="action-btn transcript" @onclick="ToggleTranscript">
+                    📜 Transcript
+                </button>
+                <button class="action-btn end" @onclick="EndConversation">
+                    End
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    @* Transcript drawer *@
+    @if (showTranscript)
+    {
+        <div class="transcript-overlay" @onclick="ToggleTranscript"></div>
+        <div class="transcript-drawer">
+            <div class="drawer-header">
+                <h2>Transcript</h2>
+                <button class="close-btn" @onclick="ToggleTranscript">✕</button>
+            </div>
+            <div class="drawer-content">
+                @if (transcript.Count == 0)
+                {
+                    <p class="empty-transcript">No messages yet. Start the conversation!</p>
+                }
+                else
+                {
+                    @foreach (var turn in transcript)
+                    {
+                        <div class="transcript-turn">
+                            <div class="user-message">
+                                <strong>You:</strong> @turn.UserText
+                            </div>
+                            <div class="babbi-message">
+                                <strong>@currentAvatarName:</strong> @turn.BabbiText
+                            </div>
+                            <div class="turn-time">@turn.CreatedAt.LocalDateTime.ToString("HH:mm")</div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="error-toast">
+        @errorMessage
+        <button @onclick="() => errorMessage = null">✕</button>
+    </div>
+}
+
+<style>
+    .conversation-container {
+        height: 100vh;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .facetime-view {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 1rem;
+        max-width: 600px;
+        margin: 0 auto;
+        width: 100%;
+    }
+    
+    .conversation-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 1rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .level-up-toast {
+        background: linear-gradient(90deg, #f39c12, #e67e22);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        animation: bounce 0.5s ease;
+    }
+    
+    @@keyframes bounce {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+    
+    .avatar-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .captions-area {
+        padding: 1rem;
+        min-height: 120px;
+    }
+    
+    .babbi-caption, .user-caption {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 1rem;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        color: white;
+    }
+    
+    .babbi-caption {
+        margin-right: 2rem;
+    }
+    
+    .user-caption {
+        margin-left: 2rem;
+        background: rgba(102, 126, 234, 0.3);
+    }
+    
+    .speaker {
+        font-weight: 600;
+        margin-right: 0.5rem;
+    }
+    
+    .coaching-hint {
+        background: rgba(255, 215, 0, 0.2);
+        border-left: 3px solid gold;
+        padding: 0.5rem 1rem;
+        border-radius: 0 0.5rem 0.5rem 0;
+        color: #ffd700;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+    }
+    
+    .coaching-hint p {
+        margin: 0.25rem 0;
+    }
+    
+    .controls-area {
+        padding: 1rem 0;
+    }
+    
+    .mode-toggle {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .mode-btn {
+        padding: 0.5rem 1rem;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 2rem;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .mode-btn:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.2);
+    }
+    
+    .mode-btn.active {
+        background: rgba(102, 126, 234, 0.5);
+        border-color: #667eea;
+    }
+    
+    .mode-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    
+    .voice-unavailable-notice {
+        text-align: center;
+        color: rgba(255, 200, 100, 0.9);
+        font-size: 0.8rem;
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .voice-controls {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 1rem;
+    }
+    
+    .mic-btn {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: all 0.2s;
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .mic-btn:hover:not(:disabled) {
+        transform: scale(1.05);
+        box-shadow: 0 6px 30px rgba(102, 126, 234, 0.6);
+    }
+    
+    .mic-btn.listening {
+        animation: pulse-mic 1s ease-in-out infinite;
+        background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        box-shadow: 0 4px 20px rgba(231, 76, 60, 0.4);
+    }
+    
+    @@keyframes pulse-mic {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+    
+    .mic-icon {
+        font-size: 2.5rem;
+    }
+    
+    .listening-text {
+        font-size: 0.85rem;
+        animation: blink 1s ease-in-out infinite;
+    }
+    
+    @@keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    .processing-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        color: white;
+        padding: 1rem;
+    }
+    
+    .spinner {
+        width: 24px;
+        height: 24px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+    
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    .input-controls {
+        margin-bottom: 1rem;
+    }
+    
+    .text-input-group {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    .text-input-group input {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: none;
+        border-radius: 2rem;
+        font-size: 1rem;
+        background: rgba(255, 255, 255, 0.9);
+    }
+    
+    .text-input-group input:focus {
+        outline: 2px solid #667eea;
+    }
+    
+    .send-btn {
+        padding: 0.75rem 1.5rem;
+        background: #667eea;
+        color: white;
+        border: none;
+        border-radius: 2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .send-btn:hover:not(:disabled) {
+        background: #5a6fd6;
+    }
+    
+    .send-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .quick-phrases {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: center;
+    }
+    
+    .phrase-btn {
+        padding: 0.5rem 1rem;
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 2rem;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .phrase-btn:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+    
+    .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .action-btn {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .action-btn.transcript {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+    }
+    
+    .action-btn.transcript:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+    
+    .action-btn.end {
+        background: #e74c3c;
+        color: white;
+    }
+    
+    .action-btn.end:hover {
+        background: #c0392b;
+    }
+    
+    /* Transcript Drawer */
+    .transcript-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 100;
+    }
+    
+    .transcript-drawer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        max-height: 70vh;
+        background: white;
+        border-radius: 1.5rem 1.5rem 0 0;
+        z-index: 101;
+        display: flex;
+        flex-direction: column;
+        animation: slideUp 0.3s ease-out;
+    }
+    
+    @@keyframes slideUp {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+    
+    .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .drawer-header h2 {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+    
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #666;
+    }
+    
+    .drawer-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem 1.5rem;
+    }
+    
+    .empty-transcript {
+        text-align: center;
+        color: #888;
+        padding: 2rem;
+    }
+    
+    .transcript-turn {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .transcript-turn:last-child {
+        border-bottom: none;
+    }
+    
+    .user-message, .babbi-message {
+        margin-bottom: 0.5rem;
+    }
+    
+    .turn-time {
+        font-size: 0.75rem;
+        color: #888;
+        text-align: right;
+    }
+    
+    /* Error Toast */
+    .error-toast {
+        position: fixed;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #e74c3c;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        z-index: 200;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .error-toast button {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        font-size: 1.25rem;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public string ScenarioId { get; set; } = "";
+    
+    private ConversationSession? session;
+    private string userInput = "";
+    private string currentUserText = "";
+    private string currentBabbiText = "";
+    private Coaching? currentCoaching;
+    private bool isProcessing = false;
+    private bool showTranscript = false;
+    private string? errorMessage;
+    private List<TranscriptTurn> transcript = new();
+    
+    // Voice mode state
+    private string inputMode = "text"; // "voice" or "text"
+    private bool isVoiceModeAvailable = false;
+    private bool isListening = false;
+    
+    // Progress state
+    private Progress? currentProgress;
+    private bool leveledUp = false;
+    
+    // Avatar state
+    private string currentAvatarId = "babbi";
+    private string currentAvatarName = "Babbi";
+    private string currentAvatarEmoji = "🐰";
+    
+    private string[] quickPhrases = new[]
+    {
+        "Hello!",
+        "Yes, please",
+        "No, thank you",
+        "I don't understand",
+        "Can you repeat?"
+    };
+    
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+        
+        // Check if voice mode is available
+        isVoiceModeAvailable = SpeechService.IsVoiceModeAvailable;
+        
+        // Load current avatar info
+        await LoadAvatarAsync();
+        
+        // Load current progress
+        await LoadProgressAsync();
+        
+        await StartSession();
+    }
+    
+    private async Task LoadAvatarAsync()
+    {
+        var avatarId = Session.Profile?.AvatarId ?? "babbi";
+        currentAvatarId = avatarId;
+        
+        var avatars = await Api.GetAvatarsAsync();
+        var avatar = avatars.FirstOrDefault(a => a.AvatarId == avatarId) 
+                     ?? avatars.FirstOrDefault(a => a.IsDefault);
+        
+        if (avatar is not null)
+        {
+            currentAvatarName = avatar.Name;
+            currentAvatarEmoji = avatar.Emoji;
+        }
+    }
+    
+    private async Task LoadProgressAsync()
+    {
+        var progressList = await Api.GetProgressAsync();
+        var languagePair = $"{Session.Profile?.NativeLanguage}-{Session.Profile?.TargetLanguage}".ToLowerInvariant();
+        currentProgress = progressList.FirstOrDefault(p => p.LanguagePair == languagePair);
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && isVoiceModeAvailable)
+        {
+            try
+            {
+                await SpeechInterop.InitializeAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to initialize speech: {ex.Message}");
+                isVoiceModeAvailable = false;
+            }
+        }
+    }
+    
+    private void SetMode(string mode)
+    {
+        if (mode == "voice" && !isVoiceModeAvailable) return;
+        inputMode = mode;
+    }
+    
+    private async Task StartSession()
+    {
+        try
+        {
+            session = await Api.CreateSessionAsync(ScenarioId, inputMode == "voice" ? "voice" : "no-mic-demo");
+            
+            if (session is null)
+            {
+                errorMessage = "Failed to start conversation. Please try again.";
+                return;
+            }
+            
+            // Send initial greeting
+            await SendMessage("Hello!");
+        }
+        catch
+        {
+            errorMessage = "Failed to start conversation. Please try again.";
+        }
+    }
+    
+    private async Task StartListening()
+    {
+        if (!isVoiceModeAvailable || session is null) return;
+        
+        isListening = true;
+        StateHasChanged();
+        
+        try
+        {
+            var locale = SpeechService.GetSttLocale(Session.Profile?.TargetLanguage ?? "en");
+            var result = await SpeechInterop.RecognizeSpeechAsync(locale);
+            
+            if (result is not null && !string.IsNullOrWhiteSpace(result.Text))
+            {
+                await SendMessage(result.Text);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Speech recognition error: {ex.Message}");
+            errorMessage = "Speech recognition failed. Try again or switch to text mode.";
+        }
+        finally
+        {
+            isListening = false;
+            StateHasChanged();
+        }
+    }
+    
+    private async Task StopListening()
+    {
+        isListening = false;
+        await SpeechInterop.StopAsync();
+        StateHasChanged();
+    }
+    
+    private async Task HandleKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(userInput))
+        {
+            await SendMessage();
+        }
+    }
+    
+    private async Task SendQuickPhrase(string phrase)
+    {
+        userInput = phrase;
+        await SendMessage();
+    }
+    
+    private async Task SendMessage(string? text = null)
+    {
+        var messageText = text ?? userInput;
+        if (string.IsNullOrWhiteSpace(messageText) || session is null) return;
+        
+        currentUserText = messageText;
+        userInput = "";
+        currentBabbiText = "";
+        currentCoaching = null;
+        isProcessing = true;
+        
+        try
+        {
+            var turn = new UserTurn(messageText);
+            var response = await Api.SubmitTurnAsync(session.SessionId, turn);
+            
+            if (response is not null)
+            {
+                currentBabbiText = response.BabbiText;
+                currentCoaching = response.Coaching;
+                
+                // Add to transcript
+                transcript.Add(new TranscriptTurn(
+                    Guid.NewGuid().ToString("N")[..8],
+                    DateTimeOffset.Now,
+                    currentUserText,
+                    response.BabbiText,
+                    response.BabbiLanguage
+                ));
+                
+                // Speak Babbi's response if in voice mode
+                if (inputMode == "voice" && isVoiceModeAvailable)
+                {
+                    var voiceName = SpeechService.GetVoiceName(response.BabbiLanguage);
+                    _ = SpeechInterop.SynthesizeSpeechAsync(response.BabbiText, voiceName);
+                }
+                
+                // Refresh progress (check for level up)
+                var previousLevel = currentProgress?.Level ?? 1;
+                await LoadProgressAsync();
+                if (currentProgress?.Level > previousLevel)
+                {
+                    leveledUp = true;
+                    // Auto-hide level up toast after 3 seconds
+                    _ = Task.Delay(3000).ContinueWith(_ =>
+                    {
+                        leveledUp = false;
+                        InvokeAsync(StateHasChanged);
+                    });
+                }
+            }
+            else
+            {
+                errorMessage = "Failed to get response. Please try again.";
+            }
+        }
+        catch
+        {
+            errorMessage = "An error occurred. Please try again.";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+    
+    private void ToggleTranscript()
+    {
+        showTranscript = !showTranscript;
+    }
+    
+    private void EndConversation()
+    {
+        Navigation.NavigateTo("/scenarios");
+    }
+    
+    public async ValueTask DisposeAsync()
+    {
+        await SpeechInterop.DisposeAsync();
+    }
+}

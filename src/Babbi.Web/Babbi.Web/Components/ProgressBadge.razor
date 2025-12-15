@@ -1,0 +1,110 @@
+@using Babbi.Web.Services
+
+<div class="progress-badge @(Compact ? "compact" : "")">
+    <div class="level-circle">
+        <span class="level-number">@Level</span>
+    </div>
+    @if (!Compact)
+    {
+        <div class="progress-info">
+            <span class="level-label">Level @Level</span>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: @ProgressPercent%"></div>
+            </div>
+            @if (TurnsToNext > 0)
+            {
+                <span class="progress-text">@TurnsToNext turns to next level</span>
+            }
+            else
+            {
+                <span class="progress-text">Max level reached! 🎉</span>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .progress-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem;
+    }
+    
+    .progress-badge.compact {
+        padding: 0.25rem;
+        gap: 0.5rem;
+    }
+    
+    .level-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    }
+    
+    .compact .level-circle {
+        width: 32px;
+        height: 32px;
+    }
+    
+    .level-number {
+        color: white;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+    
+    .compact .level-number {
+        font-size: 0.9rem;
+    }
+    
+    .progress-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .level-label {
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+    }
+    
+    .progress-bar {
+        width: 120px;
+        height: 6px;
+        background: #e0e0e0;
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        border-radius: 3px;
+        transition: width 0.3s ease;
+    }
+    
+    .progress-text {
+        font-size: 0.75rem;
+        color: #666;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int Level { get; set; } = 1;
+    
+    [Parameter]
+    public double ProgressPercent { get; set; } = 0;
+    
+    [Parameter]
+    public int TurnsToNext { get; set; } = 10;
+    
+    [Parameter]
+    public bool Compact { get; set; } = false;
+}

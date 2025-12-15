@@ -1,0 +1,104 @@
+[
+  {
+    "gameId": "animal-picture",
+    "title": "Animal Picture",
+    "description": "See an animal picture and say its name in your target language",
+    "prompts": [
+      {
+        "promptId": "dog",
+        "imageUrl": "/images/animals/dog.svg",
+        "nativeWord": { "en": "dog" },
+        "targetWord": { "fr": "chien", "es": "perro" }
+      },
+      {
+        "promptId": "cat",
+        "imageUrl": "/images/animals/cat.svg",
+        "nativeWord": { "en": "cat" },
+        "targetWord": { "fr": "chat", "es": "gato" }
+      },
+      {
+        "promptId": "bird",
+        "imageUrl": "/images/animals/bird.svg",
+        "nativeWord": { "en": "bird" },
+        "targetWord": { "fr": "oiseau", "es": "pájaro" }
+      },
+      {
+        "promptId": "fish",
+        "imageUrl": "/images/animals/fish.svg",
+        "nativeWord": { "en": "fish" },
+        "targetWord": { "fr": "poisson", "es": "pez" }
+      },
+      {
+        "promptId": "horse",
+        "imageUrl": "/images/animals/horse.svg",
+        "nativeWord": { "en": "horse" },
+        "targetWord": { "fr": "cheval", "es": "caballo" }
+      },
+      {
+        "promptId": "cow",
+        "imageUrl": "/images/animals/cow.svg",
+        "nativeWord": { "en": "cow" },
+        "targetWord": { "fr": "vache", "es": "vaca" }
+      },
+      {
+        "promptId": "rabbit",
+        "imageUrl": "/images/animals/rabbit.svg",
+        "nativeWord": { "en": "rabbit" },
+        "targetWord": { "fr": "lapin", "es": "conejo" }
+      },
+      {
+        "promptId": "elephant",
+        "imageUrl": "/images/animals/elephant.svg",
+        "nativeWord": { "en": "elephant" },
+        "targetWord": { "fr": "éléphant", "es": "elefante" }
+      }
+    ]
+  },
+  {
+    "gameId": "word-translation",
+    "title": "Word Translation",
+    "description": "See a word in your native language and say it in your target language",
+    "prompts": [
+      {
+        "promptId": "hello",
+        "nativeWord": { "en": "hello" },
+        "targetWord": { "fr": "bonjour", "es": "hola" }
+      },
+      {
+        "promptId": "goodbye",
+        "nativeWord": { "en": "goodbye" },
+        "targetWord": { "fr": "au revoir", "es": "adiós" }
+      },
+      {
+        "promptId": "please",
+        "nativeWord": { "en": "please" },
+        "targetWord": { "fr": "s'il vous plaît", "es": "por favor" }
+      },
+      {
+        "promptId": "thank-you",
+        "nativeWord": { "en": "thank you" },
+        "targetWord": { "fr": "merci", "es": "gracias" }
+      },
+      {
+        "promptId": "yes",
+        "nativeWord": { "en": "yes" },
+        "targetWord": { "fr": "oui", "es": "sí" }
+      },
+      {
+        "promptId": "no",
+        "nativeWord": { "en": "no" },
+        "targetWord": { "fr": "non", "es": "no" }
+      },
+      {
+        "promptId": "water",
+        "nativeWord": { "en": "water" },
+        "targetWord": { "fr": "eau", "es": "agua" }
+      },
+      {
+        "promptId": "food",
+        "nativeWord": { "en": "food" },
+        "targetWord": { "fr": "nourriture", "es": "comida" }
+      }
+    ]
+  }
+]

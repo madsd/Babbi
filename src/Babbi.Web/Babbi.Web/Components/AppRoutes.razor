@@ -1,0 +1,8 @@
+<Router AppAssembly="typeof(App).Assembly" 
+        AdditionalAssemblies="new[] { typeof(Babbi.Web.Client._Imports).Assembly }"
+        NotFoundPage="typeof(Babbi.Web.Client.Pages.NotFound)">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

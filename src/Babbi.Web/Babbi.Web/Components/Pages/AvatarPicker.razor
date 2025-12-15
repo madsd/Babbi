@@ -1,0 +1,462 @@
+@page "/avatars"
+@using Babbi.Web.Services
+@inject BabbiApiClient Api
+@inject SessionState Session
+@inject NavigationManager Navigation
+
+<PageTitle>Babbi - Choose Your Tutor</PageTitle>
+
+<div class="avatar-picker-container">
+    <div class="picker-content">
+        <h1>Choose Your Tutor</h1>
+        <p class="subtitle">Each tutor has a unique personality that shapes how they teach.</p>
+        
+        @if (isLoading)
+        {
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading tutors...</p>
+            </div>
+        }
+        else if (avatars.Count == 0)
+        {
+            <div class="error-message">
+                <p>Could not load avatars. Please try again.</p>
+                <button class="retry-btn" @onclick="LoadAvatars">Retry</button>
+            </div>
+        }
+        else
+        {
+            <div class="avatar-grid">
+                @foreach (var avatar in avatars)
+                {
+                    var isSelected = selectedAvatarId == avatar.AvatarId;
+                    var avatarClass = isSelected ? "avatar-card selected" : "avatar-card";
+                    
+                    <div class="@avatarClass" @onclick="@(() => SelectAvatar(avatar.AvatarId))">
+                        <div class="avatar-emoji-container">
+                            <span class="avatar-emoji">@avatar.Emoji</span>
+                        </div>
+                        <div class="avatar-info">
+                            <h2 class="avatar-name">@avatar.Name</h2>
+                            <div class="personality-traits">
+                                @foreach (var trait in avatar.PersonalityTraits.Take(3))
+                                {
+                                    <span class="trait">@trait</span>
+                                }
+                            </div>
+                        </div>
+                        @if (isSelected)
+                        {
+                            <div class="selected-badge">✓</div>
+                        }
+                        @if (avatar.IsDefault)
+                        {
+                            <div class="default-badge">Default</div>
+                        }
+                    </div>
+                }
+            </div>
+            
+            @if (selectedAvatar is not null)
+            {
+                <div class="selected-preview">
+                    <div class="preview-emoji">@selectedAvatar.Emoji</div>
+                    <h3>@selectedAvatar.Name</h3>
+                    <p class="preview-description">
+                        @GetPersonalityDescription(selectedAvatar)
+                    </p>
+                </div>
+            }
+            
+            <div class="action-buttons">
+                <button class="back-btn" @onclick="GoBack">← Back</button>
+                <button class="confirm-btn" 
+                        @onclick="ConfirmSelection"
+                        disabled="@(string.IsNullOrEmpty(selectedAvatarId) || isSaving)">
+                    @if (isSaving)
+                    {
+                        <span>Saving...</span>
+                    }
+                    else
+                    {
+                        <span>Confirm Selection</span>
+                    }
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="error-toast">
+        @errorMessage
+        <button @onclick="() => errorMessage = null">✕</button>
+    </div>
+}
+
+<style>
+    .avatar-picker-container {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        padding: 1rem;
+    }
+    
+    .picker-content {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+    
+    h1 {
+        color: white;
+        text-align: center;
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .subtitle {
+        color: rgba(255, 255, 255, 0.7);
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        color: white;
+        padding: 3rem;
+    }
+    
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid rgba(255, 255, 255, 0.2);
+        border-top-color: #667eea;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+    
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    .error-message {
+        text-align: center;
+        color: white;
+        padding: 2rem;
+    }
+    
+    .retry-btn {
+        padding: 0.75rem 2rem;
+        background: #667eea;
+        color: white;
+        border: none;
+        border-radius: 2rem;
+        font-size: 1rem;
+        cursor: pointer;
+        margin-top: 1rem;
+    }
+    
+    .avatar-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .avatar-card {
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid transparent;
+        border-radius: 1rem;
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+    
+    .avatar-card:hover {
+        background: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .avatar-card.selected {
+        border-color: #667eea;
+        background: rgba(102, 126, 234, 0.2);
+    }
+    
+    .avatar-emoji-container {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .avatar-emoji {
+        font-size: 3rem;
+    }
+    
+    .avatar-info {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .avatar-name {
+        color: white;
+        font-size: 1.25rem;
+        margin: 0 0 0.5rem 0;
+    }
+    
+    .personality-traits {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .trait {
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.8);
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.8rem;
+    }
+    
+    .selected-badge {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        width: 28px;
+        height: 28px;
+        background: #667eea;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+    
+    .default-badge {
+        position: absolute;
+        bottom: 0.75rem;
+        right: 0.75rem;
+        background: rgba(255, 215, 0, 0.2);
+        color: gold;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .selected-preview {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .preview-emoji {
+        font-size: 4rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .selected-preview h3 {
+        color: white;
+        margin: 0 0 0.5rem 0;
+    }
+    
+    .preview-description {
+        color: rgba(255, 255, 255, 0.8);
+        line-height: 1.6;
+        margin: 0;
+    }
+    
+    .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .back-btn {
+        padding: 0.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 2rem;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .back-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+    
+    .confirm-btn {
+        padding: 0.75rem 2rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 2rem;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .confirm-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .confirm-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .error-toast {
+        position: fixed;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #e74c3c;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        z-index: 200;
+    }
+    
+    .error-toast button {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        font-size: 1.25rem;
+    }
+    
+    @@media (max-width: 600px) {
+        .avatar-card {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .avatar-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .personality-traits {
+            justify-content: center;
+        }
+    }
+</style>
+
+@code {
+    private List<Avatar> avatars = new();
+    private string selectedAvatarId = "";
+    private Avatar? selectedAvatar => avatars.FirstOrDefault(a => a.AvatarId == selectedAvatarId);
+    private bool isLoading = true;
+    private bool isSaving = false;
+    private string? errorMessage;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+        
+        // Pre-select current avatar
+        selectedAvatarId = Session.Profile?.AvatarId ?? "babbi";
+        
+        await LoadAvatars();
+    }
+    
+    private async Task LoadAvatars()
+    {
+        isLoading = true;
+        try
+        {
+            avatars = await Api.GetAvatarsAsync();
+            
+            // Ensure selection is valid
+            if (avatars.Count > 0 && !avatars.Any(a => a.AvatarId == selectedAvatarId))
+            {
+                selectedAvatarId = avatars.FirstOrDefault(a => a.IsDefault)?.AvatarId 
+                    ?? avatars.First().AvatarId;
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    
+    private void SelectAvatar(string avatarId)
+    {
+        selectedAvatarId = avatarId;
+    }
+    
+    private string GetPersonalityDescription(Avatar avatar)
+    {
+        return avatar.Name switch
+        {
+            "Babbi" => "Babbi is your friendly, encouraging companion who celebrates every step of your learning journey. Patient and playful, Babbi makes learning feel like fun!",
+            "Pierre" => "Pierre brings sophistication and wit to your lessons. Expect precise grammar corrections, cultural insights, and the occasional clever observation.",
+            "Sofia" => "Sofia's warmth and enthusiasm are contagious! She'll cheer on your every attempt and make you feel supported throughout your learning journey.",
+            "Max" => "Max keeps things casual and fun with modern references and gaming-style feedback. Learning with Max feels like hanging out with a friend.",
+            "Elena" => "Elena takes a scholarly approach, providing thorough explanations and linguistic insights. Perfect for learners who want to understand the 'why' behind the language.",
+            _ => $"A {string.Join(", ", avatar.PersonalityTraits.Take(2))} tutor ready to help you learn."
+        };
+    }
+    
+    private async Task ConfirmSelection()
+    {
+        if (string.IsNullOrEmpty(selectedAvatarId)) return;
+        
+        isSaving = true;
+        errorMessage = null;
+        
+        try
+        {
+            var result = await Api.UpdateProfileAsync(new UserProfileUpdate(AvatarId: selectedAvatarId));
+            
+            if (result is not null)
+            {
+                // Navigate back to scenarios or wherever user came from
+                Navigation.NavigateTo("/scenarios");
+            }
+            else
+            {
+                errorMessage = "Failed to save avatar selection. Please try again.";
+            }
+        }
+        catch
+        {
+            errorMessage = "An error occurred. Please try again.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+    
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/scenarios");
+    }
+}
